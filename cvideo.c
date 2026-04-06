@@ -26,11 +26,9 @@
 
 #include "hardware/pio.h"
 #include "hardware/dma.h"
-#include "hardware/irq.h"   
+#include "hardware/irq.h"
 
-#include "charset.h"            // The character set
 #include "cvideo.h"
-#include "graphics.h"
 #include "cvideo_sync.pio.h"    // The assembled PIO code
 #include "cvideo_data.pio.h"
 
@@ -47,8 +45,13 @@ uint vblank_count;              // Vblank counter
 
 unsigned char * bitmap;         // Bitmap buffer
 
-int width = 256;                // Bitmap dimensions             
-int height = 192;
+#ifdef BORDERLESS
+int width = 388;                // Bitmap dimensions
+int height = 288;
+#else
+int width = 320;                // Bitmap dimensions
+int height = 256;
+#endif
 
 /*
  * The sync tables consist of 32 entries, each one corresponding to a 2us slice of the 64us
@@ -61,15 +64,20 @@ int height = 192;
 // Horizontal sync with gap for pixel data
 //
 unsigned short hsync[32] = {
+#ifdef BORDERLESS
+    HSLO, HSLO, HSHI, HSHI, HSHI, HSHI, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+#else
     HSLO, HSLO, HSHI, HSHI, HSHI, HSHI, BORD, BORD, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, BORD, BORD, BORD,
+#endif
 };
 
 // Horizontal sync for top and bottom borders
 //
 unsigned short border[32] = {
-    HSLO, HSLO, HSHI, HSHI, HSHI, HSHI, BORD, BORD, BORD, BORD, BORD, BORD, BORD, BORD, BORD, BORD, 
-    BORD, BORD, BORD, BORD, BORD, BORD, BORD, BORD, BORD, BORD, BORD, BORD, BORD, BORD, BORD, BORD, 
+    HSLO, HSLO, HSHI, HSHI, HSHI, HSHI, BORD, BORD, BORD, BORD, BORD, BORD, BORD, BORD, BORD, BORD,
+    BORD, BORD, BORD, BORD, BORD, BORD, BORD, BORD, BORD, BORD, BORD, BORD, BORD, BORD, BORD, BORD,
 };
 
 // Vertical sync (long/long)
@@ -142,7 +150,7 @@ int initialise_cvideo(void) {
 		offset_1,
 		gpio_base,
 		gpio_count,
-		piofreq_1_256
+		piofreq_1_320
 	);
 
     // Initialise the DMA
@@ -164,7 +172,6 @@ int initialise_cvideo(void) {
     irq_set_enabled(PIO0_IRQ_0, true);			// Enable it    
 
     set_border(0);                              // Set the border colour
-    cls(0);                                     // Clear the screen      
 
 	// Start the PIO state machines
 	//
@@ -181,19 +188,22 @@ int set_mode(int mode) {
     wait_vblank();
 
     switch(mode) {                              // Get the video mode
-        case 1: 
+        case 1:
+#ifdef BORDERLESS
+            width = 384;                        // Set screen width and
+#else
             width = 320;                        // Set screen width and
+#endif
             dfreq = piofreq_1_320;              // pixel dot frequency accordingly
             break;
-        case 2: 
-            width = 640;                
+        case 2:
+            width = 640;
             dfreq = piofreq_1_640;
             break;
         default:
             width = 256;
             dfreq = piofreq_1_256;
-            break;            
-
+            break;
     }
 
     if(bitmap != NULL) {
@@ -279,6 +289,12 @@ void cvideo_dma_handler(void) {
 
         // Then the border scanlines
         //
+#ifdef BORDERLESS
+        case 6 ... 21:
+            dma_channel_set_read_addr(dma_channel_0, border, true);
+            bline = 0;
+            break;
+#else
         case 6 ... 67:
         case 261 ... 309:
             dma_channel_set_read_addr(dma_channel_0, border, true);
@@ -287,10 +303,11 @@ void cvideo_dma_handler(void) {
             dma_channel_set_read_addr(dma_channel_0, border, true);
             bline = 1;
             break;
+#endif
 
         // Now point the dma at the first buffer for the pixel data,
         // and preload the data for the next scanline
-        // 
+        //
         default:
             dma_channel_set_read_addr(dma_channel_0, hsync, true);
             break;
@@ -305,7 +322,7 @@ void cvideo_dma_handler(void) {
 
     // Finally, clear the interrupt request ready for the next horizontal sync interrupt
     //
-    dma_hw->ints0 = 1u << dma_channel_0;	
+    dma_hw->ints0 = 1u << dma_channel_0;
 }
 
 // Configure the PIO DMA

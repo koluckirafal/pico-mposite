@@ -12,3 +12,4 @@
 #define version         "1.3"
 #define opt_colour      0       // Set to 0 for monochrome board, 1 for colour board
 #define opt_terminal    0       // Set to 1 to just run the terminal software after boot screen
+#define opt_borderless  1       // Set to 1 to remove left and right borders (requires wider scanlines)

@@ -47,6 +47,10 @@
     #define gpio_count  10
 #endif
 
+#if opt_borderless == 1
+    #define BORDERLESS
+#endif
+
 extern unsigned char * bitmap;
 
 extern int width;
