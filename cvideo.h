@@ -26,10 +26,10 @@
 #define sm_data 1               // State machine number in the PIO for the pixel data   
 
 #if opt_colour == 0
-    #define colour_base 0x10    // Start colour; for monochrome version this relates to black level voltage
-    #define colour_max  0x0f    // Last available colour
-    #define HSLO        0x0001
-    #define HSHI        0x000d
+    #define colour_base 0x0b    // Start colour; for monochrome version this relates to black level voltage
+    #define colour_max  0x14    // Last available colour
+    #define HSLO        0x0001  // sync level
+    #define HSHI        0x000a  // blank level
     #define VSLO        HSLO
     #define VSHI        HSHI
     #define BORD        0x8000
