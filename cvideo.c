@@ -45,13 +45,8 @@ uint vblank_count;              // Vblank counter
 
 unsigned char * bitmap;         // Bitmap buffer
 
-#ifdef BORDERLESS
-int width = 388;                // Bitmap dimensions
-int height = 288;
-#else
-int width = 320;                // Bitmap dimensions
-int height = 256;
-#endif
+int width = MODE_1_WIDTH;       // Bitmap dimensions
+int height = MAX_HEIGHT;
 
 /*
  * The sync tables consist of 32 entries, each one corresponding to a 2us slice of the 64us
@@ -66,7 +61,7 @@ int height = 256;
 unsigned short hsync[32] = {
 #ifdef BORDERLESS
     HSLO, HSLO, HSHI, HSHI, HSHI, HSHI, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, BORD,
 #else
     HSLO, HSLO, HSHI, HSHI, HSHI, HSHI, BORD, BORD, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, BORD, BORD, BORD,
@@ -189,11 +184,7 @@ int set_mode(int mode) {
 
     switch(mode) {                              // Get the video mode
         case 1:
-#ifdef BORDERLESS
-            width = 384;                        // Set screen width and
-#else
-            width = 320;                        // Set screen width and
-#endif
+            width = MODE_1_WIDTH;               // Set screen width and
             dfreq = piofreq_1_320;              // pixel dot frequency accordingly
             break;
         case 2:

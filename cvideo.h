@@ -49,6 +49,11 @@
 
 #if opt_borderless == 1
     #define BORDERLESS
+    #define MAX_HEIGHT 288
+    #define MODE_1_WIDTH 352
+#else
+    #define MAX_HEIGHT 256
+    #define MODE_1_WIDTH 320
 #endif
 
 extern unsigned char * bitmap;
